@@ -1,0 +1,32 @@
+---
+- name: Deploy Blood Banking System on Kubernetes
+  hosts: localhost
+  connection: local
+  become: yes
+
+  vars:
+    frontend_image: bloodbank-frontend:latest
+    backend_image: bloodbank-backend:latest
+    k8s_path: ../k8s/
+
+  tasks:
+    - name: Build Frontend Docker Image
+      command: docker build -t {{ frontend_image }} ../frontend
+
+    - name: Build Backend Docker Image
+      command: docker build -t {{ backend_image }} ../backend
+
+    - name: Load Docker Images into Minikube
+      command: minikube image load {{ item }}
+      loop:
+        - "{{ frontend_image }}"
+        - "{{ backend_image }}"
+
+    - name: Apply Kubernetes Deployments and Services
+      command: kubectl apply -f {{ k8s_path }}
+
+    - name: Verify Pods
+      command: kubectl get pods
+
+    - name: Verify Services
+      command: kubectl get svc
